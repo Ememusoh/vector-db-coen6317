@@ -94,5 +94,7 @@ for DS in sift gist glove deep yfcc $DATASETS; do
 done
 step "matched-recall comparison ($ALL )" "" logs/matched_recall.log "$PY" scripts/matched_recall.py --datasets $ALL
 step "figures and tables" "" logs/figures.log "$PY" scripts/make_figures.py --datasets $ALL
+step "stricter planner (one lambda per selectivity)" "" logs/strict_planner.log "$PY" scripts/strict_planner.py --datasets $ALL
+step "report numbers and tables" "" logs/report_tables.log "$PY" scripts/report_tables.py
 
 echo "[$(date +%T)] done in $(( ($(date +%s) - START) / 60 )) min. Figures: results/figures/  Tables: results/tables/"

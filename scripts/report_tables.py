@@ -95,6 +95,16 @@ def matched(dsets, mac):
     mac.add("mrSpeedupMax", max(speed), "{:.1f}")
     mac.add("mrOracleGapMin", min(gaps), "{:.1f}")
     mac.add("mrOracleGapMax", max(gaps), "{:.1f}")
+    fx = [d.loc["fixed", "mean_ms"] / d.loc["planner", "mean_ms"]
+          for ds in dsets for d in [df[df.dataset == ds].set_index("method")] if not d.empty]
+    mac.add("mrFixedSpeedupMin", min(fx), "{:.0f}")
+    mac.add("mrFixedSpeedupMax", max(fx), "{:.0f}")
+    # throughput (one thread, one query at a time: QPS = 1000 / mean ms) on GIST at the 0.99 target
+    q = pd.read_csv(f)
+    q = q[(q.scope == "all") & np.isclose(q.target, 0.99) & (q.dataset == "gist")].set_index("method")
+    if not q.empty:
+        mac.add("qpsGistPlanner", 1000 / q.loc["planner", "mean_ms"], "{:.0f}")
+        mac.add("qpsGistThreshold", 1000 / q.loc["threshold", "mean_ms"], "{:.0f}")
     head = " & " + " & ".join(rf"\multicolumn{{2}}{{c}}{{{n}}}" for _, n in methods) + r" & Speed-up \\" + "\n"
     head += " ".join(rf"\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}" for i in range(len(methods))) + "\n"
     head += "Dataset & " + " & ".join(["R@10 & ms"] * len(methods)) + " & vs. thr."
@@ -187,6 +197,36 @@ def datasets_table(dsets, mac):
     mac.add("nDatasets", len(dsets), "{:d}")
 
 
+def strict(mac):
+    f = RES / "strict_planner.csv"
+    if not f.exists():
+        return
+    d = pd.read_csv(f)
+    p, s = d[d.planner == "pooled"].set_index("dataset"), d[d.planner == "per_selectivity"].set_index("dataset")
+    ratio = s.mean_ms / p.mean_ms
+    mac.add("strictWorstSel", s.worst_selectivity.min(), "{:.3f}")
+    mac.add("strictWorstGroup", s.worst_group.min(), "{:.3f}")
+    mac.add("pooledWorstGroup", p.worst_group.min(), "{:.3f}")
+    mac.add("strictCostMin", ratio.min(), "{:.1f}")
+    mac.add("strictCostMax", ratio.max(), "{:.1f}")
+
+
+def partitioned(dsets, mac):
+    """Partitioned IVF vs IVF in-search at equal budget: same recall and distance count, median speed-up."""
+    sp = []
+    for ds in dsets:
+        for s in schemes(ds):
+            f = RES / f"{ds}_{s}_test_summary.csv"
+            if s == "native" or not f.exists():
+                continue
+            d = pd.read_csv(f)
+            a = d[d.plan == "ivf_in"].set_index(["selectivity", "budget"]).p50_ms
+            b = d[d.plan == "ivfpart_in"].set_index(["selectivity", "budget"]).p50_ms
+            sp.append((a / b).dropna())
+    if sp:
+        mac.add("pivfSpeedup", pd.concat(sp).median(), "{:.2f}")
+
+
 def copy_figures():
     dst = ROOT / "report" / "figures"
     dst.mkdir(parents=True, exist_ok=True)
@@ -202,6 +242,8 @@ def main():
     live(dsets, mac)
     best_plan(dsets, mac)
     datasets_table(dsets, mac)
+    strict(mac)
+    partitioned(dsets, mac)
     mac.write(OUT / "numbers.tex")
     copy_figures()
     print(f"datasets: {', '.join(dsets)} -> {OUT.relative_to(ROOT)}")
