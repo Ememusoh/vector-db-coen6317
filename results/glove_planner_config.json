@@ -1,0 +1,12 @@
+{
+  "target": 0.95,
+  "planner": "lagrangian",
+  "margin": 0.005,
+  "lams_ms": [
+    4.154674078567794
+  ],
+  "bucket_edges_log10_sel": [],
+  "threshold_theta": 0.055,
+  "threshold_fallback": "ivfpart_in@512",
+  "best_fixed": "prefilter@0"
+}

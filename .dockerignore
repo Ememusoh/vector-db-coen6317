@@ -1,0 +1,16 @@
+.git
+.venv
+datasets
+indexes
+logs
+results/raw
+**/__pycache__
+.pytest_cache
+*.pdf
+!report/main.pdf
+!results/figures/*.pdf
+report/*.aux
+report/*.log
+report/*.bbl
+report/*.blg
+report/*.out

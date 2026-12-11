@@ -30,3 +30,8 @@ results/raw/
 .DS_Store
 .vscode/
 .idea/
+
+# Logs
+*.log
+logs/
+!results/figures/*.pdf
